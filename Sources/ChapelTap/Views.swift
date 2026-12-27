@@ -8,6 +8,7 @@ struct MenuView: View {
     @Environment(FeedController.self) private var feed
     @Environment(CameraScanner.self) private var scanner
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var addingPreset = false
 
     var body: some View {
@@ -170,9 +171,16 @@ struct MenuView: View {
 
     private var footer: some View {
         HStack {
-            SettingsLink {
+            // Not SettingsLink: in an LSUIElement menu-bar app the app is
+            // never active, so the Settings scene opens behind everything
+            // or not at all. Activate first, then open it explicitly.
+            Button {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                openSettings()
+            } label: {
                 Label("Settings", systemImage: "gearshape")
             }
+            .keyboardShortcut(",")
             Spacer()
             Button("Open Log") {
                 NSWorkspace.shared.open(Log.shared.fileURL)
