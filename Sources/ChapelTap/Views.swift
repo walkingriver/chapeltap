@@ -22,6 +22,11 @@ struct MenuView: View {
                     .font(.caption)
                     .foregroundStyle(.red)
                     .lineLimit(3)
+                if error.contains("No route to host") {
+                    Text("If the camera answers from Terminal, macOS is blocking ChapelTap itself: System Settings → Privacy & Security → Local Network → allow ChapelTap, then relaunch it.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
             Divider()
             footer

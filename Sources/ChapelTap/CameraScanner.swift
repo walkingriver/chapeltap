@@ -102,6 +102,17 @@ final class CameraScanner {
         }
     }
 
+    /// Trigger the macOS Local Network permission prompt early. Without
+    /// this, the first LAN access is ffmpeg, a child process, and macOS
+    /// may simply refuse it with "No route to host" and no prompt at
+    /// all. A short Bonjour browse from the app itself makes the prompt
+    /// appear, attributed to ChapelTap.
+    func primeLocalNetworkPermission() {
+        Task.detached {
+            _ = await Self.bonjourBrowse()
+        }
+    }
+
     func cancel() {
         // Invalidate the running scan so its late completion cannot
         // overwrite this state or a newer scan's results. isScanning

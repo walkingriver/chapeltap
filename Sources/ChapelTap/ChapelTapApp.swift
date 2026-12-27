@@ -67,5 +67,6 @@ struct ChapelTapApp: App {
         UNUserNotificationCenter.current().requestAuthorization(
             options: [.alert, .sound]) { _, _ in }
         Log.shared.info("ChapelTap launched.")
+        scanner.primeLocalNetworkPermission()
     }
 }
