@@ -160,7 +160,7 @@ final class CameraScanner {
             notes.append("extra ranges: \(additionalRanges.joined(separator: ", "))")
         }
         hostsToProbe = Array(Set(hostsToProbe)).sorted()
-        Log.shared.write("Scan probing \(hostsToProbe.count) addresses; \(notes.joined(separator: "; "))")
+        Log.shared.info("Scan probing \(hostsToProbe.count) addresses; \(notes.joined(separator: "; "))")
         if hostsToProbe.isEmpty && byHost.isEmpty {
             report("Nothing to probe. Interfaces: \(notes.joined(separator: "; ")). Check Local Network permission for ChapelTap in System Settings → Privacy & Security.", 1)
             return []
