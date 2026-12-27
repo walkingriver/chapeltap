@@ -183,10 +183,10 @@ final class FeedController {
             "-hide_banner",
             "-loglevel", "info",
             "-rtsp_transport", "tcp",
-            // RTSP socket I/O timeout and generic read/write timeout,
-            // both in microseconds.
+            // RTSP socket I/O timeout, in microseconds. (-rw_timeout
+            // was removed for RTSP in ffmpeg 9 and now aborts startup
+            // with "Option rw_timeout not found".)
             "-timeout", String(Int(settings.socketTimeoutSeconds * 1_000_000)),
-            "-rw_timeout", String(Int(settings.socketTimeoutSeconds * 1_000_000)),
             "-i", preset.streamURL,
             "-vn",
             "-ac", "2",
@@ -230,7 +230,7 @@ final class FeedController {
                 continue
             }
             // Everything else is diagnostics worth keeping.
-            Log.shared.ffmpeg(line)
+            Log.shared.ffmpeg(Self.redacted([line]).first ?? line)
             if line.localizedCaseInsensitiveContains("error")
                 || line.localizedCaseInsensitiveContains("failed")
                 || line.localizedCaseInsensitiveContains("401")

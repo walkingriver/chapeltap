@@ -14,7 +14,7 @@ ChapelTap is a Swift Package with two targets:
 ```
 ffmpeg -nostdin -hide_banner -loglevel info \
   -rtsp_transport tcp \
-  -timeout <socket µs> -rw_timeout <socket µs> \
+  -timeout <socket µs> \
   -i <preset stream URL> \
   -vn -ac 2 -ar 48000 \
   -af [volume=<gain>dB,][ebur128=peak=true] \
