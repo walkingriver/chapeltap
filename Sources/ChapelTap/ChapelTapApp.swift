@@ -35,10 +35,21 @@ struct ChapelTapApp: App {
         }
         .windowResizability(.contentSize)
 
-        Settings {
+        // A regular Window, not the Settings scene: in an LSUIElement
+        // menu-bar app the Settings scene frequently refuses to come
+        // forward (SettingsLink and openSettings both fail silently on
+        // some macOS versions). A window we open ourselves always works,
+        // the same way the Scan window does.
+        Window("ChapelTap Settings", id: "settings") {
             SettingsView()
                 .environment(store)
         }
+        .windowResizability(.contentSize)
+
+        Window("About ChapelTap", id: "about") {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
     }
 
     private var menuBarSymbol: String {

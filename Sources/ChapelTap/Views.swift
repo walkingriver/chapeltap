@@ -8,7 +8,6 @@ struct MenuView: View {
     @Environment(FeedController.self) private var feed
     @Environment(CameraScanner.self) private var scanner
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @State private var addingPreset = false
 
     var body: some View {
@@ -26,6 +25,9 @@ struct MenuView: View {
             }
             Divider()
             footer
+            Text("ChapelTap \(AppVersion.display)")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
         .padding(12)
         .frame(width: 320)
@@ -171,16 +173,19 @@ struct MenuView: View {
 
     private var footer: some View {
         HStack {
-            // Not SettingsLink: in an LSUIElement menu-bar app the app is
-            // never active, so the Settings scene opens behind everything
-            // or not at all. Activate first, then open it explicitly.
             Button {
                 NSApplication.shared.activate(ignoringOtherApps: true)
-                openSettings()
+                openWindow(id: "settings")
             } label: {
                 Label("Settings", systemImage: "gearshape")
             }
             .keyboardShortcut(",")
+            Button {
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                openWindow(id: "about")
+            } label: {
+                Label("About", systemImage: "info.circle")
+            }
             Spacer()
             Button("Open Log") {
                 NSWorkspace.shared.open(Log.shared.fileURL)
@@ -497,5 +502,49 @@ struct ScanView: View {
 
     private func isExistingPreset(_ result: ScanResult) -> Bool {
         store.presets.contains { $0.host == result.host }
+    }
+}
+
+
+/// Version from the app bundle, so the menu, About screen, and Info.plist
+/// can never disagree. Falls back gracefully when running unbundled
+/// (swift run), where there is no Info.plist to read.
+enum AppVersion {
+    static var display: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info?["CFBundleVersion"] as? String ?? "0"
+        return "v\(version) (build \(build))"
+    }
+}
+
+// MARK: - About
+
+struct AboutView: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "waveform")
+                .font(.system(size: 44))
+                .foregroundStyle(.green)
+            Text("ChapelTap")
+                .font(.title)
+                .fontWeight(.semibold)
+            Text(AppVersion.display)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Text("Tap a chapel camera's audio into BlackHole, from the menu bar.")
+                .multilineTextAlignment(.center)
+            Text("ChapelTap remembers each building's RTSP camera, feeds its audio into a virtual audio device with ffmpeg, and restarts the feed on its own when the stream drops or stalls.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Link("github.com/walkingriver/chapeltap",
+                 destination: URL(string: "https://github.com/walkingriver/chapeltap")!)
+            Text("MIT License · Copyright © 2026 Michael Callaghan")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(24)
+        .frame(width: 380)
     }
 }
