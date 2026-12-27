@@ -105,6 +105,21 @@ ChapelTap cannot tell the difference.
    and confirm the feed comes back on its own. Stopping MediaMTX
    simulates a camera vanishing from the network entirely.
 
+An iPhone works too, and needs no MediaMTX: an app such as
+[IP Camera Lite](https://apps.apple.com/app/ip-camera-lite/id1013455241)
+runs a built-in RTSP server and shows its stream URL on screen. Put
+the phone on the same Wi-Fi as the Mac, start its IP Camera Server,
+and use the displayed URL as a ChapelTap preset (change the app's
+default admin password first, and include the credentials in the
+preset URL if authentication is on). Keep the app in the foreground
+with Auto-Lock set to Never and the phone on power; iOS suspends
+camera apps in the background. The free tier watermarks the video,
+which does not matter when only the audio is being tested. Because
+the phone is on the Mac's own subnet, this also exercises the
+scanner. Alternatively, Larix Broadcaster can publish RTSP into
+MediaMTX on the Mac (`rtsp://<mac-lan-ip>:8554/iphone`), with the
+same address as the preset.
+
 Note the scanner will not find a `localhost` stream, since it scans
 the LAN subnet. Publish to the Mac's LAN address instead
 (`rtsp://192.168.x.x:8554/webcam` as the preset URL) if you want to
