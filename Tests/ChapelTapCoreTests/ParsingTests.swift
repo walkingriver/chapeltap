@@ -83,6 +83,33 @@ final class SubnetTests: XCTestCase {
         XCTAssertNil(Subnet.hosts(address: "10.0.0.5", netmask: "255.0.0.0"))
     }
 
+    func testHostsInCIDRRange() {
+        // Cameras on another subnet/VLAN than the laptop's Wi-Fi.
+        let hosts = Subnet.hosts(cidr: "192.168.50.0/24")
+        XCTAssertEqual(hosts?.count, 254)
+        XCTAssertEqual(hosts?.first, "192.168.50.1")
+        XCTAssertEqual(hosts?.last, "192.168.50.254")
+        // A host address inside the range normalizes to its network.
+        XCTAssertEqual(Subnet.hosts(cidr: "192.168.50.77/24")?.count, 254)
+        XCTAssertEqual(Subnet.hosts(cidr: "10.20.0.0/22")?.count, 1022)
+    }
+
+    func testRejectsBadCIDRRanges() {
+        XCTAssertNil(Subnet.hosts(cidr: "8.8.8.0/24"))        // public
+        XCTAssertNil(Subnet.hosts(cidr: "192.168.0.0/16"))    // too large
+        XCTAssertNil(Subnet.hosts(cidr: "192.168.50.0/33"))   // bad prefix
+        XCTAssertNil(Subnet.hosts(cidr: "192.168.50.0"))      // no prefix
+        XCTAssertNil(Subnet.hosts(cidr: "not-an-ip/24"))
+        XCTAssertNil(Subnet.hosts(cidr: "192.168.50.1/32"))   // no hosts
+    }
+
+    func testParseRangeList() {
+        XCTAssertEqual(
+            Subnet.parseRangeList("192.168.50.0/24, 10.20.0.0/24 bogus 8.8.8.0/24"),
+            ["192.168.50.0/24", "10.20.0.0/24"])
+        XCTAssertEqual(Subnet.parseRangeList(""), [])
+    }
+
     func testPrivateRanges() {
         XCTAssertTrue(Subnet.isPrivate(Subnet.parseIPv4("172.16.0.1")!))
         XCTAssertFalse(Subnet.isPrivate(Subnet.parseIPv4("172.32.0.1")!))

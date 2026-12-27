@@ -6,8 +6,11 @@ ChapelTap is a guest on networks it does not own, so the camera scan is
 deliberately polite:
 
 - **On demand only.** No background or scheduled scanning, ever.
-- **Local subnet only**, private address ranges only, capped at 1022
-  hosts. It will not sweep a large network.
+- **Local subnet plus ranges you name**, private address ranges only,
+  capped at 1022 hosts per range. Extra ranges are opt-in in Settings
+  for buildings where cameras sit on another subnet or VLAN; the scan
+  still never leaves private address space, and it will not sweep a
+  large network.
 - **Bounded concurrency and short timeouts**, with a progress bar and a
   Cancel button.
 - **Credential-free probes only.** It sends RTSP `DESCRIBE` requests

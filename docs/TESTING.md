@@ -46,6 +46,12 @@ formality. In rough order of importance:
       the correct stream URL.
 - [ ] Add it as a preset from the scan results and start the feed from
       that preset.
+- [ ] In a building where the camera is on a different subnet than the
+      Wi-Fi, confirm the scan misses it, then add that subnet under
+      Settings → Extra scan ranges (e.g. `192.168.50.0/24`) and confirm
+      the rescan finds it. If it still misses, check whether the Mac
+      can route there at all (`ping` the camera): no route means a
+      network issue, not a scanner issue.
 - [ ] Confirm the scan completes a /24 in reasonable time and Cancel
       actually cancels.
 - [ ] Confirm macOS Local Network permission is requested once and the

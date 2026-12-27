@@ -93,6 +93,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var levelMeterEnabled: Bool = true
     /// Notify only after the feed has been down this long, not on every blip.
     public var failureNotificationAfterSeconds: Double = 60
+    /// Extra CIDR ranges for the camera scan, e.g. ["192.168.50.0/24"].
+    /// Buildings often put cameras on a different subnet or VLAN than the
+    /// Wi-Fi the laptop joins; naming the range lets the scan look there
+    /// too, as long as the network routes between them. Private ranges
+    /// only, same host cap as the local scan.
+    public var additionalScanRanges: [String] = []
 
     public init() {}
 
@@ -101,6 +107,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case autoStartWhenSinglePresetReachable, autoRecover
         case stallTimeoutSeconds, socketTimeoutSeconds
         case levelMeterEnabled, failureNotificationAfterSeconds
+        case additionalScanRanges
     }
 
     /// Tolerant decoding, as with presets: unknown or missing keys fall
@@ -127,6 +134,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         failureNotificationAfterSeconds = try container.decodeIfPresent(
             Double.self, forKey: .failureNotificationAfterSeconds)
             ?? defaults.failureNotificationAfterSeconds
+        additionalScanRanges = try container.decodeIfPresent(
+            [String].self, forKey: .additionalScanRanges)
+            ?? defaults.additionalScanRanges
     }
 }
 

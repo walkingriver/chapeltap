@@ -68,8 +68,9 @@ testing checklist.
    `XAddrs`.
 2. **Bonjour browse** — `_rtsp._tcp`, `_axis-video._tcp`, `_onvif._tcp`
    for ~1.5 s each. Names only; the port scan finds addresses.
-3. **TCP connect scan** of the local subnet (private ranges only,
-   capped at 1022 hosts) on ports 554, 8554, 80, 443, 8000, 8080.
+3. **TCP connect scan** of the local subnet plus any extra private
+   CIDR ranges named in Settings (`additionalScanRanges`, capped at
+   1022 hosts each) on ports 554, 8554, 80, 443, 8000, 8080.
    Batches of 64 concurrent probes, 350 ms connect timeout.
 4. **RTSP fingerprinting** — `DESCRIBE` against a short list of common
    stream paths, credential-free, stopping at the first path that
@@ -79,9 +80,16 @@ testing checklist.
 5. **HTTP title** on port 80 as a brand hint.
 
 Sockets are plain POSIX with explicit timeouts, run off the main actor.
-The scan cannot cross VLANs or routers; a camera on a different subnet
-than the Mac's Wi-Fi will not be found, and manual preset entry is the
-fallback.
+Multicast discovery (ONVIF, Bonjour) cannot cross subnets, so a camera
+on a different subnet or VLAN than the Mac's Wi-Fi is invisible to
+steps 1-2. The TCP scan can still reach it if the building network
+routes between the subnets and the user names that range in Settings;
+many buildings segment AV gear, clerk offices, and guest Wi-Fi onto
+separate ranges, which is the normal case this exists for. If the
+network does not route to the camera subnet at all, no scan setting
+helps: the feed itself would not connect either, and the fix is a
+network change (or joining the right network), not an app change.
+Presets are unaffected either way, since they store the full URL.
 
 ## Configuration
 

@@ -48,7 +48,8 @@ struct ScanResult: Identifiable, Equatable, Sendable {
 /// On-demand discovery of IP cameras on the local network.
 ///
 /// This runs only when the user asks. It is a guest on someone else's
-/// network (often a church or venue LAN), so: local subnet only, bounded
+/// network (often a church or venue LAN), so: local subnet plus any extra
+/// private ranges the user explicitly names in Settings, bounded
 /// concurrency, short timeouts, credential-free probes only, and it stops
 /// probing a host the moment that host asks for authentication. It never
 /// guesses passwords.
@@ -56,7 +57,10 @@ struct ScanResult: Identifiable, Equatable, Sendable {
 /// Order of operations, cheapest and quietest first:
 /// 1. ONVIF WS-Discovery multicast probe.
 /// 2. Bonjour browse for RTSP-ish services.
-/// 3. TCP connect scan of the local subnet on camera-ish ports.
+/// 3. TCP connect scan of the local subnet (and named extra ranges, for
+///    buildings where cameras live on another subnet/VLAN) on
+///    camera-ish ports. Multicast discovery cannot cross subnets, which
+///    is exactly why the extra ranges exist.
 /// 4. RTSP DESCRIBE fingerprinting of anything that answers, to confirm
 ///    whether the stream actually carries audio.
 @MainActor
@@ -70,7 +74,7 @@ final class CameraScanner {
     private var scanTask: Task<Void, Never>?
     private var scanGeneration = 0
 
-    func scan(existingPresets: [CameraPreset]) {
+    func scan(existingPresets: [CameraPreset], additionalRanges: [String] = []) {
         guard !isScanning else { return }
         scanGeneration += 1
         let generation = scanGeneration
@@ -80,7 +84,7 @@ final class CameraScanner {
         statusMessage = "Looking for cameras…"
 
         scanTask = Task { [weak self] in
-            let found = await Self.performScan { message, fraction in
+            let found = await Self.performScan(additionalRanges: additionalRanges) { message, fraction in
                 Task { @MainActor [weak self] in
                     self?.statusMessage = message
                     self?.progress = fraction
@@ -111,6 +115,7 @@ final class CameraScanner {
     // MARK: - Scan pipeline (off the main actor)
 
     private nonisolated static func performScan(
+        additionalRanges: [String],
         report: @escaping @Sendable (String, Double) -> Void
     ) async -> [ScanResult] {
         var byHost: [String: ScanResult] = [:]
@@ -130,12 +135,17 @@ final class CameraScanner {
         }
 
         let interfaces = localInterfaces()
-        guard !interfaces.isEmpty else {
-            report("No active local network interface found.", 1)
-            return Array(byHost.values)
-        }
 
         var hostsToProbe: [String] = []
+        for range in additionalRanges {
+            if let hosts = Subnet.hosts(cidr: range) {
+                hostsToProbe.append(contentsOf: hosts)
+            } else {
+                report(
+                    "Skipping scan range \(range): not a private CIDR range within the host cap.",
+                    0.15)
+            }
+        }
         for interface in interfaces {
             if let hosts = Subnet.hosts(address: interface.address, netmask: interface.netmask) {
                 hostsToProbe.append(contentsOf: hosts)
@@ -146,6 +156,10 @@ final class CameraScanner {
             }
         }
         hostsToProbe = Array(Set(hostsToProbe)).sorted()
+        if hostsToProbe.isEmpty && byHost.isEmpty {
+            report("No local subnet or extra scan range to probe.", 1)
+            return []
+        }
         // Always fingerprint ONVIF responders, even off-subnet.
         for host in byHost.keys where !hostsToProbe.contains(host) {
             hostsToProbe.append(host)

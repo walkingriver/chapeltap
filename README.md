@@ -42,8 +42,9 @@ audio device will do.
   somebody's headphones, so ChapelTap looks the device up by name each
   time.
 - **On-demand LAN scan.** Arrive at a building whose camera you have not
-  preset: *Scan for Cameras* probes only your local subnet, only when
-  you ask. ONVIF discovery and Bonjour first, then a bounded port scan,
+  preset: *Scan for Cameras* probes your local subnet (plus any extra
+  private ranges you name in Settings, for buildings where cameras
+  live on another subnet or VLAN), only when you ask. ONVIF discovery and Bonjour first, then a bounded port scan,
   then RTSP fingerprinting that confirms whether each stream actually
   carries an audio track. Results can be added as presets or test-fed
   immediately. No passwords are guessed, ever; a camera that wants

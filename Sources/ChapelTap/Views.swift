@@ -267,6 +267,18 @@ struct SettingsView: View {
                 isOn: Binding(
                     get: { store.settings.levelMeterEnabled },
                     set: { value in store.updateSettings { $0.levelMeterEnabled = value } }))
+            TextField(
+                "Extra scan ranges (CIDR, comma-separated)",
+                text: Binding(
+                    get: { store.settings.additionalScanRanges.joined(separator: ", ") },
+                    set: { value in
+                        store.updateSettings {
+                            $0.additionalScanRanges = Subnet.parseRangeList(value)
+                        }
+                    }))
+            Text("Buildings often put cameras on a different subnet than Wi-Fi. Name those ranges here, e.g. 192.168.50.0/24, and the scan will look there too. Private ranges only.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Stepper(
                 "Stall timeout: \(Int(store.settings.stallTimeoutSeconds))s",
                 value: Binding(
@@ -364,7 +376,11 @@ struct ScanView: View {
                 if scanner.isScanning {
                     Button("Cancel") { scanner.cancel() }
                 } else {
-                    Button("Scan") { scanner.scan(existingPresets: store.presets) }
+                    Button("Scan") {
+                        scanner.scan(
+                            existingPresets: store.presets,
+                            additionalRanges: store.settings.additionalScanRanges)
+                    }
                         .keyboardShortcut(.return)
                 }
             }

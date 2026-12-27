@@ -64,6 +64,46 @@ public enum Subnet {
         return result
     }
 
+    /// All usable host addresses in a CIDR range such as
+    /// "192.168.50.0/24". Buildings often put cameras on a different
+    /// subnet or VLAN than the Wi-Fi a laptop joins, so the scan accepts
+    /// extra ranges the user names explicitly. Same guardrails as the
+    /// local-subnet scan: private addresses only, capped host count.
+    /// Returns nil for malformed, non-private, or oversized ranges.
+    public static func hosts(cidr: String) -> [String]? {
+        let parts = cidr.trimmingCharacters(in: .whitespaces)
+            .split(separator: "/")
+        guard parts.count == 2,
+              let ip = parseIPv4(String(parts[0])),
+              let prefix = Int(parts[1]),
+              (0...32).contains(prefix),
+              isPrivate(ip)
+        else { return nil }
+
+        let mask: UInt32 = prefix == 0 ? 0 : UInt32.max << UInt32(32 - prefix)
+        let network = ip & mask
+        let broadcast = network | ~mask
+        let count = Int(broadcast - network) - 1
+        guard count > 0, count <= maxHosts else { return nil }
+
+        var result: [String] = []
+        result.reserveCapacity(count)
+        var current = network + 1
+        while current < broadcast {
+            result.append(formatIPv4(current))
+            current += 1
+        }
+        return result
+    }
+
+    /// Parse a comma- or space-separated list of CIDR ranges, as typed
+    /// into Settings. Invalid entries are dropped, not fatal.
+    public static func parseRangeList(_ text: String) -> [String] {
+        text.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "\n" })
+            .map(String.init)
+            .filter { hosts(cidr: $0) != nil }
+    }
+
     /// Prefix length for display, e.g. 24 for 255.255.255.0.
     public static func prefixLength(netmask: String) -> Int? {
         guard let mask = parseIPv4(netmask) else { return nil }
