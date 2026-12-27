@@ -53,6 +53,58 @@ formality. In rough order of importance:
 - [ ] Check the scan does not upset the building network (no complaints
       from whoever runs it).
 
+## No camera handy: simulate one locally
+
+You do not need a building camera to test most of ChapelTap. Run a
+local RTSP server and publish a webcam (or a synthetic tone) into it;
+ChapelTap cannot tell the difference.
+
+1. Install and start [MediaMTX](https://github.com/bluenviron/mediamtx),
+   a small RTSP server:
+
+   ```bash
+   brew install mediamtx
+   mediamtx            # RTSP on port 8554 by default
+   ```
+
+2. Publish your webcam and microphone into it. List capture devices
+   first (`ffmpeg -f avfoundation -list_devices true -i ""`), then use
+   the `video:audio` indexes for your camera and real microphone (not
+   BlackHole, or you will build a feedback loop):
+
+   ```bash
+   ffmpeg -f avfoundation -framerate 30 -video_size 1280x720 -i "0:0" \
+     -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 60 \
+     -c:a aac -ar 48000 -ac 2 \
+     -f rtsp -rtsp_transport tcp rtsp://localhost:8554/webcam
+   ```
+
+   No webcam, or want a known signal? Publish a test pattern and a
+   440 Hz tone instead:
+
+   ```bash
+   ffmpeg -re -f lavfi -i testsrc=size=640x360:rate=15 \
+     -f lavfi -i sine=frequency=440:sample_rate=48000 \
+     -c:v libx264 -pix_fmt yuv420p -c:a aac \
+     -f rtsp -rtsp_transport tcp rtsp://localhost:8554/test
+   ```
+
+3. Add a ChapelTap preset pointing at
+   `rtsp://localhost:8554/webcam` (or `/test`) and start the feed.
+   The tone version is ideal for verifying the BlackHole device index:
+   a steady tone in the consuming app means the whole chain works.
+
+4. Test recovery: kill the publishing ffmpeg and watch ChapelTap's
+   watchdog restart against a dead stream, then restart the publisher
+   and confirm the feed comes back on its own. Stopping MediaMTX
+   simulates a camera vanishing from the network entirely.
+
+Note the scanner will not find a `localhost` stream, since it scans
+the LAN subnet. Publish to the Mac's LAN address instead
+(`rtsp://192.168.x.x:8554/webcam` as the preset URL) if you want to
+exercise the scanner; it should see port 8554 open, though the
+fingerprint step may not guess a custom path like `/webcam`.
+
 ## Presets and config
 
 - [ ] Edit a preset's gain and confirm the level change is audible.
