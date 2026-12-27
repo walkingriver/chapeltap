@@ -8,6 +8,7 @@ struct MenuView: View {
     @Environment(FeedController.self) private var feed
     @Environment(CameraScanner.self) private var scanner
     @Environment(\.openWindow) private var openWindow
+    @State private var addingPreset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -27,6 +28,13 @@ struct MenuView: View {
         }
         .padding(12)
         .frame(width: 320)
+        .sheet(isPresented: $addingPreset) {
+            PresetEditor(
+                preset: CameraPreset(name: "New Camera", streamURL: "rtsp://")
+            ) { saved in
+                store.addPreset(saved)
+            }
+        }
     }
 
     private var statusHeader: some View {
@@ -95,10 +103,16 @@ struct MenuView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if store.presets.isEmpty {
-                Text("No presets yet. Scan the network or add one in Settings.")
+                Text("No presets yet. Scan the network, or add a camera by its RTSP URL.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            Button {
+                addingPreset = true
+            } label: {
+                Label("Add Camera Manually", systemImage: "plus")
+            }
+            .buttonStyle(.link)
             ForEach(store.presets) { preset in
                 Button {
                     store.select(preset)
@@ -362,17 +376,19 @@ struct ScanView: View {
     @Environment(FeedController.self) private var feed
     @State private var namingResult: ScanResult?
     @State private var newPresetName = ""
+    @State private var addingPreset = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Scan for Cameras").font(.headline)
-                    Text("Probes only this Mac's local subnet, only when you ask. No passwords are guessed; a camera that wants credentials is labelled, not attacked.")
+                    Text("Probes this Mac's local subnet plus any extra ranges named in Settings, only when you ask. No passwords are guessed; a camera that wants credentials is labelled, not attacked. Know the URL already? Add it manually.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button("Add Manually") { addingPreset = true }
                 if scanner.isScanning {
                     Button("Cancel") { scanner.cancel() }
                 } else {
@@ -446,6 +462,13 @@ struct ScanView: View {
         }
         .padding()
         .frame(width: 640, height: 480)
+        .sheet(isPresented: $addingPreset) {
+            PresetEditor(
+                preset: CameraPreset(name: "New Camera", streamURL: "rtsp://")
+            ) { saved in
+                store.addPreset(saved)
+            }
+        }
         .alert("Name this camera", isPresented: Binding(
             get: { namingResult != nil },
             set: { if !$0 { namingResult = nil } }

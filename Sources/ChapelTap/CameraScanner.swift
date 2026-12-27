@@ -146,18 +146,23 @@ final class CameraScanner {
                     0.15)
             }
         }
+        var notes: [String] = []
         for interface in interfaces {
-            if let hosts = Subnet.hosts(address: interface.address, netmask: interface.netmask) {
+            if let hosts = Subnet.hostsForInterface(
+                address: interface.address, netmask: interface.netmask) {
                 hostsToProbe.append(contentsOf: hosts)
+                notes.append("\(interface.name) \(interface.address)/\(Subnet.prefixLength(netmask: interface.netmask) ?? 0)")
             } else {
-                report(
-                    "Skipping \(interface.name) (\(interface.address)): subnet too large or not private.",
-                    0.15)
+                notes.append("skipped \(interface.name) \(interface.address) (not private)")
             }
         }
+        if !additionalRanges.isEmpty {
+            notes.append("extra ranges: \(additionalRanges.joined(separator: ", "))")
+        }
         hostsToProbe = Array(Set(hostsToProbe)).sorted()
+        Log.shared.write("Scan probing \(hostsToProbe.count) addresses; \(notes.joined(separator: "; "))")
         if hostsToProbe.isEmpty && byHost.isEmpty {
-            report("No local subnet or extra scan range to probe.", 1)
+            report("Nothing to probe. Interfaces: \(notes.joined(separator: "; ")). Check Local Network permission for ChapelTap in System Settings → Privacy & Security.", 1)
             return []
         }
         // Always fingerprint ONVIF responders, even off-subnet.
@@ -253,7 +258,7 @@ final class CameraScanner {
 
     // MARK: - Host probing
 
-    private nonisolated static let probePorts = [554, 8554, 80, 443, 8000, 8080]
+    private nonisolated static let probePorts = [554, 8554, 80, 443, 8000, 8080, 8081]
 
     private nonisolated static func probeHost(_ host: String) -> ScanResult? {
         var result = ScanResult(host: host)

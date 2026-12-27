@@ -64,6 +64,20 @@ public enum Subnet {
         return result
     }
 
+    /// Hosts to probe for a local interface. A home or building network
+    /// is often a /16 or /20, far beyond the scan cap; rather than skip
+    /// it entirely, narrow to the /24 containing this Mac, which is
+    /// where a same-network camera almost always lives. Anything wider
+    /// belongs in an explicitly named extra range.
+    public static func hostsForInterface(address: String, netmask: String) -> [String]? {
+        if let hosts = hosts(address: address, netmask: netmask) {
+            return hosts
+        }
+        guard let ip = parseIPv4(address), isPrivate(ip) else { return nil }
+        let network = formatIPv4(ip & 0xFFFF_FF00)
+        return hosts(cidr: "\(network)/24")?.filter { $0 != address }
+    }
+
     /// All usable host addresses in a CIDR range such as
     /// "192.168.50.0/24". Buildings often put cameras on a different
     /// subnet or VLAN than the Wi-Fi a laptop joins, so the scan accepts

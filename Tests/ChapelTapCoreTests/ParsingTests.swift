@@ -83,6 +83,20 @@ final class SubnetTests: XCTestCase {
         XCTAssertNil(Subnet.hosts(address: "10.0.0.5", netmask: "255.0.0.0"))
     }
 
+    func testOversizedInterfaceSubnetNarrowsToSlash24() {
+        // A /16 home network: scan the /24 around this Mac, not nothing.
+        let hosts = Subnet.hostsForInterface(address: "10.20.5.20", netmask: "255.255.0.0")
+        XCTAssertEqual(hosts?.count, 253)
+        XCTAssertTrue(hosts?.contains("10.20.5.167") ?? false)
+        XCTAssertFalse(hosts?.contains("10.20.6.1") ?? true)
+        XCTAssertFalse(hosts?.contains("10.20.5.20") ?? true)
+        // A normal /24 is unchanged, and public interfaces are refused.
+        XCTAssertEqual(
+            Subnet.hostsForInterface(address: "192.168.1.10", netmask: "255.255.255.0")?.count,
+            253)
+        XCTAssertNil(Subnet.hostsForInterface(address: "8.8.8.8", netmask: "255.255.255.0"))
+    }
+
     func testHostsInCIDRRange() {
         // Cameras on another subnet/VLAN than the laptop's Wi-Fi.
         let hosts = Subnet.hosts(cidr: "192.168.50.0/24")
